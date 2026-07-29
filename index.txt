@@ -6,9 +6,9 @@
 
 { "url": "clan://localhost/？？？/OK/api.json", "name": "OK" },
 
-{ "url": "clan://localhost/？？？/PG/api.json", "name": "PG" },
-
 { "url": "clan://localhost/？？？/VOX/api.json", "name": "VOX" },
+
+{ "url": "clan://localhost/？？？/嗷呜/api.json", "name": "嗷呜" },
 
 { "url": "clan://localhost/？？？/白嫖/api.json", "name": "白嫖" },
 
@@ -23,6 +23,8 @@
 { "url": "clan://localhost/？？？/肥猫/api.json", "name": "肥猫" },
 
 { "url": "clan://localhost/？？？/宫殿/api.json", "name": "宫殿" },
+
+{ "url": "clan://localhost/？？？/集多/api.json", "name": "集多" },
 
 { "url": "clan://localhost/？？？/喵影视线/api.json", "name": "喵影视线" },
 
@@ -58,6 +60,8 @@
 
 { "url": "clan://localhost/？？？/小虎斑/api.json", "name": "小虎斑" },
 
-{ "url": "clan://localhost/？？？/小米/api.json", "name": "小米" }
+{ "url": "clan://localhost/？？？/小米/api.json", "name": "小米" },
+
+{ "url": "clan://localhost/？？？/星星/api.json", "name": "星星" }
 
 ]}

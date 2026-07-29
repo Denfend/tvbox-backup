@@ -6,9 +6,9 @@
 
 { "url": "file://？？？/OK/api.json", "name": "OK" },
 
-{ "url": "file://？？？/PG/api.json", "name": "PG" },
-
 { "url": "file://？？？/VOX/api.json", "name": "VOX" },
+
+{ "url": "file://？？？/嗷呜/api.json", "name": "嗷呜" },
 
 { "url": "file://？？？/白嫖/api.json", "name": "白嫖" },
 
@@ -23,6 +23,8 @@
 { "url": "file://？？？/肥猫/api.json", "name": "肥猫" },
 
 { "url": "file://？？？/宫殿/api.json", "name": "宫殿" },
+
+{ "url": "file://？？？/集多/api.json", "name": "集多" },
 
 { "url": "file://？？？/喵影视线/api.json", "name": "喵影视线" },
 
@@ -58,6 +60,8 @@
 
 { "url": "file://？？？/小虎斑/api.json", "name": "小虎斑" },
 
-{ "url": "file://？？？/小米/api.json", "name": "小米" }
+{ "url": "file://？？？/小米/api.json", "name": "小米" },
+
+{ "url": "file://？？？/星星/api.json", "name": "星星" }
 
 ]}
