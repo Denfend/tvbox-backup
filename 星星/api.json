@@ -241,16 +241,21 @@
         "喜剧片"
       ]
     },
-    {
-      "key": "瓜子影视",
-      "name": "星星🌟┃秒播⒔",
-      "type": 3,
-      "api": "csp_Gz360",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
     
+    
+            
+                {
+            "key": "py_瓜子",
+            "name": "星星🌟┃秒播⒔",
+            "type": 3,
+            "api": "./py/瓜娃子.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+ 
     
             {
             "key": "cat_非凡网",

@@ -1,5 +1,3 @@
-//资源全部免费，仅供测试交流，请勿内置传播与转卖，微信公众号：奇奇资源库，交流Q群号码：90859992。
-
 {
     "spider": "./spider.jar",
     "wallpaper": "https://www.wexwp.cc/bizhi.php",
@@ -14,7 +12,7 @@
     "sites": [
         {
             "key": "豆豆",
-            "name": "🎬豆瓣┃精选推荐 仅供测试 备用：https://www.tangsan.fun/tv/",
+            "name": "🍿小米┃本地",
             "type": 3,
             "quickSearch": 0,
             "filterable": 1,
@@ -82,6 +80,19 @@
             "api": "csp_AppRJ",
             "timeout": 12,
             "ext": "http://v.rbotv.cn"
+        },
+        {
+            "key": "YunZhenXiang",
+            "name": "🚀秒播┃极速帧享",
+            "type": 3,
+            "api": "csp_YunZhenXiang",
+            "searchable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "ext": {
+                "index_url": "https://ss.trgfd.cn/cache/index/com.baiyunvideo.app.json",
+                "key_api": "https://www.tangsan.fun/zx.php"
+            }
         },
         {
             "key": "csp_Wwys",

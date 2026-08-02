@@ -1,8 +1,11 @@
 # 资源管理.py - 智能多策略封面提取版（含在线直播、在线电台、短视频、画廊功能、删除模式、网页浏览器、PDF/EPUB漫画阅读、游戏大厅、磁力链接解析）
 # 修复：XLS/XLSX磁力链接解析（支持 .xls 和 .xlsx）
-# 修复：TXT电驴链接解析
+# 修复：TXT电驴链接解析 - 增强正则匹配
 # 修复：选择模式下字母/数字筛选后光标选中文件错位问题 - 最终修复版
 # 修改：所有文件/文件夹项改为网格排列（grid），与管理.py保持一致
+# 新增：磁力链接设置（可调整每次读取数量）- 持久化存储
+# 新增：磁力链接读取模式（顺序/随机切换）- 随机模式从全部链接中随机抽取
+# 修复：动作/工具/书签使用随机图片
 
 import sys
 import re
@@ -36,7 +39,7 @@ except ImportError:
     print("⚠️ Java类不可用，PDF/EPUB功能将受限")
 
 # ==================== 电视直播封面图片 ====================
-TV_COVER = "http://pic.rmb.bdstatic.com/bjh/240603/8e7bf2d9440058101b0fc89167eba9b44449.jpeg"
+TV_COVER = "https://t7.baidu.com/it/u=2649979413,3280207332&fm=193"
 
 # ==================== 缓存路径配置 ====================
 COVER_CACHE_DIR = '/storage/emulated/0/tmp/covers/'
@@ -55,8 +58,91 @@ MAX_DB_RESULTS = 50000
 MAX_MAGNET_FILE_SIZE = 50 * 1024 * 1024
 MAX_MAGNET_LINES = 50000
 MAX_XLSX_READ_SIZE = 30 * 1024 * 1024
-MAX_MAGNET_ITEMS = 700
 MAX_PLAY_URLS = 300
+
+# ==================== 磁力配置持久化 ====================
+MAGNET_CONFIG_FILE = '/storage/emulated/0/tmp/magnet_config.json'
+MAGNET_READ_MODE_ORDER = 'order'
+MAGNET_READ_MODE_RANDOM = 'random'
+DEFAULT_MAGNET_READ_MODE = MAGNET_READ_MODE_ORDER
+
+
+class MagnetConfigManager:
+    """磁力链接配置管理器 - 持久化存储"""
+    
+    @staticmethod
+    def load_config():
+        """加载磁力配置"""
+        default_config = {
+            'max_items': 700,
+            'read_mode': DEFAULT_MAGNET_READ_MODE
+        }
+        try:
+            if os.path.exists(MAGNET_CONFIG_FILE):
+                with open(MAGNET_CONFIG_FILE, 'r', encoding='utf-8') as f:
+                    config = json.load(f)
+                if 'max_items' not in config:
+                    config['max_items'] = default_config['max_items']
+                if 'read_mode' not in config:
+                    config['read_mode'] = default_config['read_mode']
+                return config
+            return default_config
+        except:
+            return default_config
+    
+    @staticmethod
+    def save_config(config):
+        """保存磁力配置"""
+        try:
+            os.makedirs(os.path.dirname(MAGNET_CONFIG_FILE), exist_ok=True)
+            with open(MAGNET_CONFIG_FILE, 'w', encoding='utf-8') as f:
+                json.dump(config, f, ensure_ascii=False, indent=2)
+            return True
+        except:
+            return False
+    
+    @staticmethod
+    def set_max_items(count):
+        """设置最大读取数量"""
+        config = MagnetConfigManager.load_config()
+        config['max_items'] = count
+        return MagnetConfigManager.save_config(config)
+    
+    @staticmethod
+    def get_max_items():
+        """获取最大读取数量"""
+        config = MagnetConfigManager.load_config()
+        return config.get('max_items', 700)
+    
+    @staticmethod
+    def set_read_mode(mode):
+        """设置读取模式"""
+        config = MagnetConfigManager.load_config()
+        config['read_mode'] = mode
+        return MagnetConfigManager.save_config(config)
+    
+    @staticmethod
+    def get_read_mode():
+        """获取读取模式"""
+        config = MagnetConfigManager.load_config()
+        return config.get('read_mode', DEFAULT_MAGNET_READ_MODE)
+    
+    @staticmethod
+    def get_read_mode_display():
+        """获取读取模式的显示名称"""
+        mode = MagnetConfigManager.get_read_mode()
+        if mode == MAGNET_READ_MODE_RANDOM:
+            return "🎲 随机"
+        else:
+            return "📋 顺序"
+
+
+# 初始化磁力配置
+MAX_MAGNET_ITEMS = MagnetConfigManager.get_max_items()
+MAGNET_READ_MODE = MagnetConfigManager.get_read_mode()
+
+print(f"✅ 当前磁力链接最大读取数量: {MAX_MAGNET_ITEMS}")
+print(f"✅ 当前磁力链接读取模式: {MagnetConfigManager.get_read_mode_display()}")
 
 ROOT_PATHS = [
     '/storage/emulated/0/',
@@ -86,13 +172,16 @@ PATH_TO_CHINESE = {
 
 print("✅ 本地资源管理加载成功")
 print("✅ XLS/XLSX磁力解析已修复（支持 .xls 和 .xlsx）")
-print("✅ TXT电驴链接解析已修复")
+print("✅ TXT电驴链接解析已修复 - 增强正则匹配")
 print("✅ 所有文件/文件夹项已改为网格排列")
+print(f"✅ 当前磁力链接最大读取数量: {MAX_MAGNET_ITEMS}")
+print(f"✅ 当前磁力链接读取模式: {MagnetConfigManager.get_read_mode_display()}")
 
-# ==================== XLS/XLSX 磁力文件解析器 ====================
+
+# ==================== XLS/XLSX 磁力文件解析器（支持随机抽取） ====================
 
 class XLSXMagnetParser:
-    """XLSX磁力链接文件解析器 - 纯二进制版（不依赖openpyxl）"""
+    """XLSX磁力链接文件解析器 - 纯二进制版（支持随机抽取）"""
     
     @staticmethod
     def parse_magnet_from_xlsx(file_path):
@@ -113,10 +202,36 @@ class XLSXMagnetParser:
                     all_text = f.read(MAX_XLSX_READ_SIZE).decode('utf-8', errors='ignore')
             
             magnet_pattern = re.compile(r'magnet:\?[^\s\'"<>《》]+', re.I)
-            magnets = set(magnet_pattern.findall(all_text))
-            
             ed2k_pattern = re.compile(r'ed2k://[^\s\'"<>《》\|]+(?:\|[^\s\'"<>《》]+)*', re.I)
-            ed2ks = set(ed2k_pattern.findall(all_text))
+            
+            all_magnets = list(set(magnet_pattern.findall(all_text)))
+            all_ed2ks = list(set(ed2k_pattern.findall(all_text)))
+            
+            read_mode = MagnetConfigManager.get_read_mode()
+            max_items = MagnetConfigManager.get_max_items()
+            
+            magnets = []
+            ed2ks = []
+            
+            if read_mode == MAGNET_READ_MODE_RANDOM:
+                # 随机模式：从全部磁力链接中随机抽取 max_items 条
+                if len(all_magnets) >= max_items:
+                    magnets = random.sample(all_magnets, max_items)
+                else:
+                    magnets = all_magnets[:]
+                    random.shuffle(magnets)
+                    remaining = max_items - len(magnets)
+                    if len(all_ed2ks) >= remaining:
+                        ed2ks = random.sample(all_ed2ks, remaining)
+                    else:
+                        ed2ks = all_ed2ks[:]
+                        random.shuffle(ed2ks)
+            else:
+                # 顺序模式：取前 max_items 条
+                magnets = all_magnets[:max_items]
+                remaining = max_items - len(magnets)
+                if remaining > 0:
+                    ed2ks = all_ed2ks[:remaining]
             
             for magnet in magnets:
                 name_match = re.search(r'dn=([^&]+)', magnet)
@@ -126,8 +241,11 @@ class XLSXMagnetParser:
                     name = f"磁力链接{len(items)+1}"
                 name = name.replace('\n', ' ').replace('\r', ' ').strip()
                 items.append({'name': name, 'url': magnet})
+                if len(items) >= max_items:
+                    break
             
-            for ed2k in ed2ks:
+            remaining = max_items - len(items)
+            for ed2k in ed2ks[:remaining]:
                 name_match = re.search(r'/([^/|]+)(?:\||$)', ed2k)
                 if name_match:
                     name = name_match.group(1)
@@ -135,9 +253,12 @@ class XLSXMagnetParser:
                     name = f"电驴链接{len(items)+1}"
                 name = name.replace('\n', ' ').replace('\r', ' ').strip()
                 items.append({'name': name, 'url': ed2k})
+                if len(items) >= max_items:
+                    break
             
             if items:
-                print(f"✅ XLSX解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条磁力/电驴链接")
+                mode_display = "随机抽取" if read_mode == MAGNET_READ_MODE_RANDOM else "顺序"
+                print(f"✅ XLSX解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条 (模式: {mode_display})")
         except Exception as e:
             print(f"❌ XLSX解析失败: {e}")
         return items
@@ -153,12 +274,36 @@ class XLSXMagnetParser:
                 all_text = content.decode('latin-1', errors='ignore')
             
             magnet_pattern_simple = re.compile(r'magnet:\?[^\s\'"<>]+', re.I)
-            magnets = set(magnet_pattern_simple.findall(all_text))
-            
             ed2k_pattern_simple = re.compile(r'ed2k://[^\s\'"<>]+', re.I)
-            ed2ks = set(ed2k_pattern_simple.findall(all_text))
             
-            for magnet in list(magnets)[:MAX_MAGNET_ITEMS]:
+            all_magnets = list(set(magnet_pattern_simple.findall(all_text)))
+            all_ed2ks = list(set(ed2k_pattern_simple.findall(all_text)))
+            
+            read_mode = MagnetConfigManager.get_read_mode()
+            max_items = MagnetConfigManager.get_max_items()
+            
+            magnets = []
+            ed2ks = []
+            
+            if read_mode == MAGNET_READ_MODE_RANDOM:
+                if len(all_magnets) >= max_items:
+                    magnets = random.sample(all_magnets, max_items)
+                else:
+                    magnets = all_magnets[:]
+                    random.shuffle(magnets)
+                    remaining = max_items - len(magnets)
+                    if len(all_ed2ks) >= remaining:
+                        ed2ks = random.sample(all_ed2ks, remaining)
+                    else:
+                        ed2ks = all_ed2ks[:]
+                        random.shuffle(ed2ks)
+            else:
+                magnets = all_magnets[:max_items]
+                remaining = max_items - len(magnets)
+                if remaining > 0:
+                    ed2ks = all_ed2ks[:remaining]
+            
+            for magnet in magnets:
                 name_match = re.search(r'dn=([^&]+)', magnet)
                 if name_match:
                     name = urllib.parse.unquote(name_match.group(1))
@@ -173,10 +318,11 @@ class XLSXMagnetParser:
                 if len(name) > 80:
                     name = name[:77] + '...'
                 items.append({'name': name, 'url': magnet})
-                if len(items) >= MAX_MAGNET_ITEMS:
+                if len(items) >= max_items:
                     break
             
-            for ed2k in list(ed2ks)[:MAX_MAGNET_ITEMS - len(items)]:
+            remaining = max_items - len(items)
+            for ed2k in ed2ks[:remaining]:
                 name = XLSXMagnetParser._extract_ed2k_name(ed2k)
                 if not name or len(name) < 1:
                     name = f"电驴链接{len(items)+1}"
@@ -184,11 +330,12 @@ class XLSXMagnetParser:
                 if len(name) > 80:
                     name = name[:77] + '...'
                 items.append({'name': name, 'url': ed2k})
-                if len(items) >= MAX_MAGNET_ITEMS:
+                if len(items) >= max_items:
                     break
             
             if items:
-                print(f"✅ 二进制解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条")
+                mode_display = "随机抽取" if read_mode == MAGNET_READ_MODE_RANDOM else "顺序"
+                print(f"✅ 二进制解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条 (模式: {mode_display})")
         except Exception as e:
             print(f"❌ 二进制解析失败: {e}")
         return items
@@ -217,26 +364,50 @@ class XLSXMagnetParser:
         return name
 
 
-# ==================== 磁力/TXT链接解析器 ====================
+# ==================== 磁力/TXT链接解析器（增强正则匹配 + 随机抽取） ====================
 
 class MagnetLinkParser:
-    """磁力链接和电驴链接解析器（支持TXT文件）"""
+    """磁力链接和电驴链接解析器（支持TXT文件，增强正则匹配）"""
     
     @staticmethod
     def parse_magnet_from_txt(file_path):
         items = []
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-                content = f.read(MAX_MAGNET_FILE_SIZE)
-            content = content.replace('\r\n', ' ').replace('\n', ' ').replace('\r', ' ')
+                content = f.read()
             
-            magnet_pattern = re.compile(r'(magnet:\?[^\s\'"<>]+)', re.I)
-            magnets = set(magnet_pattern.findall(content))
+            # 更宽松的正则 - 匹配磁力链接直到遇到空格或换行或引号
+            magnet_pattern = re.compile(r'magnet:\?[^\s\n\r\'"<>《》]+', re.I)
+            ed2k_pattern = re.compile(r'ed2k://[^\s\n\r\'"<>《》]+', re.I)
             
-            ed2k_pattern = re.compile(r'(ed2k://[^\s\'"<>]+)', re.I)
-            ed2ks = set(ed2k_pattern.findall(content))
+            all_magnets = list(set(magnet_pattern.findall(content)))
+            all_ed2ks = list(set(ed2k_pattern.findall(content)))
             
-            for magnet in list(magnets)[:MAX_MAGNET_ITEMS]:
+            read_mode = MagnetConfigManager.get_read_mode()
+            max_items = MagnetConfigManager.get_max_items()
+            
+            magnets = []
+            ed2ks = []
+            
+            if read_mode == MAGNET_READ_MODE_RANDOM:
+                if len(all_magnets) >= max_items:
+                    magnets = random.sample(all_magnets, max_items)
+                else:
+                    magnets = all_magnets[:]
+                    random.shuffle(magnets)
+                    remaining = max_items - len(magnets)
+                    if len(all_ed2ks) >= remaining:
+                        ed2ks = random.sample(all_ed2ks, remaining)
+                    else:
+                        ed2ks = all_ed2ks[:]
+                        random.shuffle(ed2ks)
+            else:
+                magnets = all_magnets[:max_items]
+                remaining = max_items - len(magnets)
+                if remaining > 0:
+                    ed2ks = all_ed2ks[:remaining]
+            
+            for magnet in magnets:
                 name_match = re.search(r'dn=([^&]+)', magnet)
                 if name_match:
                     name = urllib.parse.unquote(name_match.group(1))
@@ -251,24 +422,122 @@ class MagnetLinkParser:
                 if len(name) > 80:
                     name = name[:77] + '...'
                 items.append({'name': name, 'url': magnet})
-                if len(items) >= MAX_MAGNET_ITEMS:
+                if len(items) >= max_items:
                     break
             
-            for ed2k in list(ed2ks)[:MAX_MAGNET_ITEMS - len(items)]:
-                name = MagnetLinkParser._extract_ed2k_name(ed2k)
-                if not name or len(name) < 1:
+            remaining = max_items - len(items)
+            for ed2k in ed2ks[:remaining]:
+                name_match = re.search(r'/([^/|]+)(?:\||$)', ed2k)
+                if name_match:
+                    name = name_match.group(1)
+                else:
                     name = f"电驴链接{len(items)+1}"
                 name = name.replace('\n', ' ').replace('\r', ' ').strip()
                 if len(name) > 80:
                     name = name[:77] + '...'
                 items.append({'name': name, 'url': ed2k})
-                if len(items) >= MAX_MAGNET_ITEMS:
+                if len(items) >= max_items:
                     break
             
             if items:
-                print(f"✅ TXT解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条磁力/电驴链接")
+                mode_display = "随机抽取" if read_mode == MAGNET_READ_MODE_RANDOM else "顺序"
+                print(f"✅ TXT解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条 (模式: {mode_display})")
+            else:
+                # 如果没解析到，尝试用更宽松的逐行方式
+                print(f"⚠️ 未解析到磁力链接，尝试逐行解析: {os.path.basename(file_path)}")
+                items = MagnetLinkParser._parse_line_by_line(file_path, max_items, read_mode)
         except Exception as e:
-            print(f"解析磁力文件失败: {e}")
+            print(f"❌ TXT解析失败: {e}")
+        return items
+    
+    @staticmethod
+    def _parse_line_by_line(file_path, max_items, read_mode):
+        """逐行解析备用方法"""
+        items = []
+        try:
+            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                lines = f.readlines()
+            
+            all_magnets = []
+            all_ed2ks = []
+            
+            for line in lines:
+                line = line.strip()
+                if not line:
+                    continue
+                # 磁力链接
+                mag_match = re.search(r'magnet:\?[^\s\n\r\'"<>《》]+', line, re.I)
+                if mag_match:
+                    all_magnets.append(mag_match.group(0))
+                    continue
+                # 电驴链接
+                ed_match = re.search(r'ed2k://[^\s\n\r\'"<>《》]+', line, re.I)
+                if ed_match:
+                    all_ed2ks.append(ed_match.group(0))
+                    continue
+            
+            # 去重
+            all_magnets = list(set(all_magnets))
+            all_ed2ks = list(set(all_ed2ks))
+            
+            magnets = []
+            ed2ks = []
+            
+            if read_mode == MAGNET_READ_MODE_RANDOM:
+                if len(all_magnets) >= max_items:
+                    magnets = random.sample(all_magnets, max_items)
+                else:
+                    magnets = all_magnets[:]
+                    random.shuffle(magnets)
+                    remaining = max_items - len(magnets)
+                    if len(all_ed2ks) >= remaining:
+                        ed2ks = random.sample(all_ed2ks, remaining)
+                    else:
+                        ed2ks = all_ed2ks[:]
+                        random.shuffle(ed2ks)
+            else:
+                magnets = all_magnets[:max_items]
+                remaining = max_items - len(magnets)
+                if remaining > 0:
+                    ed2ks = all_ed2ks[:remaining]
+            
+            for magnet in magnets:
+                name_match = re.search(r'dn=([^&]+)', magnet)
+                if name_match:
+                    name = urllib.parse.unquote(name_match.group(1))
+                else:
+                    xt_match = re.search(r'xt=urn:btih:([^&]+)', magnet)
+                    if xt_match:
+                        name = f"磁力_{xt_match.group(1)[:16]}"
+                    else:
+                        name = f"磁力链接{len(items)+1}"
+                name = name.replace('\n', ' ').replace('\r', ' ').strip()
+                name = re.sub(r'[<>:"/\\|?*]', '_', name)
+                if len(name) > 80:
+                    name = name[:77] + '...'
+                items.append({'name': name, 'url': magnet})
+                if len(items) >= max_items:
+                    break
+            
+            remaining = max_items - len(items)
+            for ed2k in ed2ks[:remaining]:
+                name_match = re.search(r'/([^/|]+)(?:\||$)', ed2k)
+                if name_match:
+                    name = name_match.group(1)
+                else:
+                    name = f"电驴链接{len(items)+1}"
+                name = name.replace('\n', ' ').replace('\r', ' ').strip()
+                if len(name) > 80:
+                    name = name[:77] + '...'
+                items.append({'name': name, 'url': ed2k})
+                if len(items) >= max_items:
+                    break
+            
+            if items:
+                mode_display = "随机抽取" if read_mode == MAGNET_READ_MODE_RANDOM else "顺序"
+                print(f"✅ 逐行解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条 (模式: {mode_display})")
+        except Exception as e:
+            print(f"❌ 逐行解析失败: {e}")
         return items
     
     @staticmethod
@@ -1775,6 +2044,11 @@ class WebActionBrowser:
                                "#FF8C42", "#A2D729", "#FF6B8B", "#45B7D1", "#96CEB4"]
         self._load_bookmarks()
     
+    def _get_random_pic(self, seed=None):
+        if seed is None:
+            seed = random.randint(1, 999999)
+        return f"https://bing.img.run/rand.php?r={seed}"
+    
     def _is_valid_image_url(self, url):
         if not url:
             return False
@@ -1865,11 +2139,11 @@ class WebActionBrowser:
             'title': name,
             'url': url
         }
-        numid = f"{random.randint(1, 999):03d}"
+        seed = random.randint(1, 999999)
         return {
             'vod_id': json.dumps(config, ensure_ascii=False),
             'vod_name': name,
-            'vod_pic': f"https://picsum.photos/200/300?random={int(time.time())}{numid}",
+            'vod_pic': self._get_random_pic(seed),
             'vod_remarks': '点击打开',
             'vod_tag': 'action',
             'style': {'type': 'grid', 'ratio': 0.75}
@@ -1882,7 +2156,6 @@ class WebActionBrowser:
             'title': bm['title'],
             'url': bm['url']
         }
-        numid = f"{random.randint(1, 999):03d}"
         item = {
             'vod_id': json.dumps(config, ensure_ascii=False),
             'vod_name': f"🔖 {bm['title']}",
@@ -1891,8 +2164,9 @@ class WebActionBrowser:
             'vod_tag': 'action',
             'style': {'type': 'grid', 'ratio': 0.75}
         }
-        if not item['vod_pic']:
-            item['vod_pic'] = f"https://picsum.photos/200/300?random={numid}"
+        if not item['vod_pic'] or not self._is_valid_image_url(item['vod_pic']):
+            seed = random.randint(1, 999999)
+            item['vod_pic'] = self._get_random_pic(seed)
         return item
     
     def _create_action_item_with_input(self, name, action_id, input_title, input_tip):
@@ -1904,30 +2178,36 @@ class WebActionBrowser:
             'tip': input_tip,
             'value': ''
         }
-        numid = f"{random.randint(1, 999):03d}"
+        seed = random.randint(1, 999999)
         return {
             'vod_id': json.dumps(config, ensure_ascii=False),
             'vod_name': name,
-            'vod_pic': f"https://picsum.photos/200/300?random={int(time.time())}{numid}",
+            'vod_pic': self._get_random_pic(seed),
             'vod_remarks': '',
             'vod_tag': 'action',
             'style': {'type': 'grid', 'ratio': 0.75}
         }
     
     def _get_action_list(self):
+        current_count = MagnetConfigManager.get_max_items()
+        current_mode_display = MagnetConfigManager.get_read_mode_display()
+        
         return [
             self._create_action_item_with_input('🌐 访问网址', '访问网址', '网址输入', '输入网址，如 baidu.com'),
             self._create_action_item_with_input('🔖 添加书签', '添加书签', '添加书签', '格式: 名称@网址@封面图'),
             self._create_action_item_with_input('🗑️ 删除书签', '删除书签', '删除书签', '输入书签名或网址'),
             self._create_action_item_with_input('✏️ 修改书签名', '修改书签名', '修改书签名', '格式: 原书签|新名称|新封面图'),
+            self._create_action_item_with_input('🧲 磁力链接设置', '磁力链接设置', '磁力链接设置', f'当前每次读取 {current_count} 条\n请输入新数量 (10-5000)'),
+            self._create_action_item_with_input(f'🔄 磁力读取模式 [{current_mode_display}]', '磁力读取模式', '磁力读取模式', f'当前模式: {current_mode_display}\n点击切换为 {"🎲 随机" if current_mode_display == "📋 顺序" else "📋 顺序"}模式'),
         ]
     
     def _get_tool_list(self):
         tools = [
             ('📖 PDF阅读器', f'http://localhost:{self.port}/PDF阅读器.php'),
-            ('手绘画板', 'http://tool.mkblog.cn/whiteboard/'),
+            ('📖 漫画阅读器', f'http://localhost:{self.port}/漫画阅读器.php'),
+            ('日记本', f'http://localhost:{self.port}/html/日记本.html'),
             ('🎮 喜刷刷', f'http://localhost:{self.port}/html/妹子.html'),
-            ('🎵 裤佬音乐', f'http://localhost:{self.port}/html/裤佬音乐.html'),
+            ('🔑 本地解密', f'http://localhost:{self.port}/jm/lgjm.html'),
             ('💢 直播', f'http://localhost:{self.port}/html/index.html'),
             ('🎮 网页小游戏', 'https://www.yikm.net/nes?tag=9'),
             ('刘明野的工具箱', 'https://tools.liumingye.cn/'),
@@ -1956,9 +2236,9 @@ class WebActionBrowser:
         bookmark_count = len(self.bookmarks)
         return {
             'class': [
-                {'type_id': 'web_action', 'type_name': '🎯 动作'},
-                {'type_id': 'web_tool', 'type_name': '🛠 工具'},
-                {'type_id': 'web_bookmarks', 'type_name': f'🔖 书签({bookmark_count})'},
+                {'type_id': 'web_action', 'type_name': '🎯 动作', 'pic': self._get_random_pic(1001)},
+                {'type_id': 'web_tool', 'type_name': '🛠 工具', 'pic': self._get_random_pic(1002)},
+                {'type_id': 'web_bookmarks', 'type_name': f'🔖 书签({bookmark_count})', 'pic': self._get_random_pic(1003)},
             ]
         }
     
@@ -2049,7 +2329,7 @@ class GameHall:
             {"name": "红色警戒2", "url": "https://ra2web.com/", "pic": "https://q5.itc.cn/images01/20250302/69c16a5e881f426e99108d7d729dc077.jpeg"},
             {"name": "贪吃蛇", "url": "http://slither.io/", "pic": "https://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276LSq5ZCD6JuH5ri45oiPXzE3MzI5MDM5NTEuODkzOTE4Mw%3D%3D%27/0.png"},
             {"name": "斗地主(人机)", "url": "https://www.haiwaiqipai.com/games/doudizhus/index.html", "pic": "https://i-1-333ttt.upimgt.com/2025/10/17/6bfe96a4-cf6b-4d24-a983-b21d5920825b.png"},
-            {"name": "五子棋", "url": "https://wuziqi.hongton.com", "pic": "https://img2.baidu.com/it/u=170858330,816048848&fm=253&fmt=auto&app=138&f=JPG?w=500&h=500"},
+            {"name": "五子棋", "url": "https://wuziqi.hongton.com", "pic": "http://miaobi-lite.cdn.bcebos.com/miaobi/5mao/b%275LqU5a2Q5qOL5Zu%2B54mHXzE3MzM1MDQ3OTIuMzAzMjI0%27/0.png"},
             {"name": "中国象棋", "url": "https://game.haiyong.site/xiangqi/", "pic": "http://img1.baidu.com/it/u=2872582931,481942876&fm=253&fmt=auto&app=138&f=JPEG?w=800&h=1067"},
             {"name": "俄罗斯方块", "url": "https://v2fy.com/game/tetris/", "pic": "https://wx4.sinaimg.cn/mw690/80f256c3gy1hqfguyrc8lj20m814rafc.jpg"},
         ]
@@ -2057,7 +2337,7 @@ class GameHall:
     def _build_game_action_item(self, name, url, pic=''):
         config = {'actionId': 'OPEN_URL', 'type': 'browser', 'title': name, 'url': url}
         if not pic:
-            pic = f"https://picsum.photos/200/300?random={random.randint(1, 999)}"
+            pic = f"https://picsum.photos/seed/{random.randint(1, 999)}/200/300"
         return {
             'vod_id': json.dumps(config, ensure_ascii=False),
             'vod_name': name,
@@ -2346,9 +2626,9 @@ class Spider(Spider):
         self.DEFAULT_AUDIO_ICON = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij48cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIGZpbGw9IiM1NTU1NTUiLz48dGV4dCB4PSI0OCIgeT0iNjAiIGZvbnQtc2l6ZT0iNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LWZhbWlseT0iQXJpYWwiPsKbPC90ZXh0Pjwvc3ZnPg=="
         
         self.file_icons = {
-            'folder': 'https://img1.baidu.com/it/u=1692434982,1366527976&fm=253&fmt=auto&app=138&f=PNG?w=500&h=500',
-            'video': 'https://img1.baidu.com/it/u=613721211,3483160181&fm=253&fmt=auto&app=138&f=JPEG?w=888&h=500',
-            'video_playlist': 'https://img.icons8.com/color/96/000000/playlist.png',
+            'folder': 'https://img2.baidu.com/it/u=551272933,781657751&fm=253&fmt=auto&app=138&f=PNG?w=607&h=457',
+            'video': 'https://img0.baidu.com/it/u=3801173794,2209343305&fm=253&fmt=auto&app=138&f=PNG?w=500&h=500',
+            'video_playlist': 'http://img1.baidu.com/it/u=3509053159,582518618&fm=253&fmt=auto&app=138&f=PNG?w=500&h=500',
             'audio': self.DEFAULT_AUDIO_ICON,
             'audio_playlist': self.DEFAULT_AUDIO_ICON,
             'image': 'https://img.icons8.com/color/96/000000/image.png',
@@ -2359,7 +2639,7 @@ class Spider(Spider):
             'magnet': 'https://photo.xunpic.cn/xt/xiaoniu/00/03/28/pic-32864-E273D26F.png',
             'novel': 'https://5b0988e595225.cdn.sohucs.com/images/20191023/f3822273b017433a90e0ce2e179ec67a.png',
             'text': 'https://t8.baidu.com/it/u=511342002,1512031195&fm=193',
-            'file': 'https://img2.baidu.com/it/u=1556491300,3894580537&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500',
+            'file': 'https://img2.baidu.com/it/u=607078189,89725949&fm=253&fmt=auto&app=138&f=PNG?w=558&h=500',
             'json': 'https://pic.cr173.com/up/2016-2/2016218111636.png',
             'music_note': self.DEFAULT_AUDIO_ICON,
             'lyrics': 'https://img.icons8.com/color/96/000000/audio-file.png',
@@ -2370,7 +2650,7 @@ class Spider(Spider):
             'zip': 'https://bkimg.cdn.bcebos.com/pic/9f2f070828381f3039c1fd27ac014c086f06f060',
             'archive': 'https://img.icons8.com/color/96/archive.png',
             'rar': 'https://bkimg.cdn.bcebos.com/pic/0b46f21fbe096b6300b323f204338744eaf8acee',
-            'web': 'https://img.icons8.com/color/96/000000/internet.png',
+            'web': 'https://gd-hbimg.huaban.com/3f3cb2cb947738ed0476579cea4ed04e5e890d483fda-nUc1pe_fw658',
         }
         
         self.TRANSPARENT_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
@@ -2420,9 +2700,9 @@ class Spider(Spider):
             {"name": "🎬 小姐姐5", "url": "http://api.yujn.cn/api/zzxjj.php"},
             {"name": "🎬 小姐姐6", "url": "https://www.cunshao.com/666666/api/pc.php"},
             {"name": "🎬 小姐姐7", "url": "https://v.api.aa1.cn/api/api-dy-girl/index.php?aa1=ajdu987hrjfw"},
-            {"name": "小姐姐8", "url": "https://api.ksse.cn/API/sp/sjxjj2.php"},
-            {"name": "小姐姐9", "url": "https://api.ksse.cn/API/sp/bs.php"},
-            {"name": "随机慢摇视频", "url": "https://api.bi71t5.cn/api/my.php"},
+            {"name": "🎬小姐姐8", "url": "https://api.ksse.cn/API/sp/sjxjj2.php"},
+            {"name": "🎬小姐姐9", "url": "https://api.ksse.cn/API/sp/bs.php"},
+            {"name": "🎬随机慢摇视频", "url": "https://api.bi71t5.cn/api/my.php"},
             {"name": "🎬 少妇视频", "url": "http://v.nrzj.vip/video.php?_t=0.9"},
             {"name": "🎬 高质量小姐姐", "url": "http://api.tinise.cn/api/xjjsp"},
             {"name": "🎬 抖音小姐姐", "url": "http://api.qemao.com/api/douyin/"},
@@ -2617,61 +2897,183 @@ class Spider(Spider):
             return items
         
         if ext == 'txt':
+            # 使用增强版TXT解析器
             items = MagnetLinkParser.parse_magnet_from_txt(file_path)
             if items:
                 return items
+            # 备用解析
+            return self._parse_magnet_txt_fallback(file_path)
         
+        # 其他格式（无扩展名或自定义）
         try:
             with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
                 content = f.read()
             
-            magnet_pattern = re.compile(r'(magnet:\?[^\s\'"<>]+)', re.I)
-            ed2k_pattern = re.compile(r'(ed2k://[^\s\'"<>]+)', re.I)
-            lines = content.split('\n')
+            magnet_pattern = re.compile(r'magnet:\?[^\s\'"<>《》]+', re.I)
+            ed2k_pattern = re.compile(r'ed2k://[^\s\'"<>《》]+', re.I)
             
-            for line in lines[:MAX_MAGNET_LINES]:
-                line = line.strip()
-                if not line or line.startswith('#'):
-                    continue
-                
-                if ',' in line:
-                    parts = line.split(',', 1)
-                    name = parts[0].strip()
-                    magnet = magnet_pattern.search(parts[1])
-                    if magnet:
-                        items.append({'name': name, 'url': magnet.group(1)})
-                        continue
-                    ed2k = ed2k_pattern.search(parts[1])
-                    if ed2k:
-                        items.append({'name': name, 'url': ed2k.group(1)})
-                        continue
+            all_magnets = list(set(magnet_pattern.findall(content)))
+            all_ed2ks = list(set(ed2k_pattern.findall(content)))
+            
+            read_mode = MagnetConfigManager.get_read_mode()
+            max_items = MagnetConfigManager.get_max_items()
+            
+            magnets = []
+            ed2ks = []
+            
+            if read_mode == MAGNET_READ_MODE_RANDOM:
+                if len(all_magnets) >= max_items:
+                    magnets = random.sample(all_magnets, max_items)
                 else:
-                    magnet = magnet_pattern.search(line)
-                    if magnet:
-                        name_match = re.search(r'dn=([^&]+)', magnet.group(1))
-                        if name_match:
-                            name = urllib.parse.unquote(name_match.group(1))
-                        else:
-                            name = f"磁力链接{len(items)+1}"
-                        items.append({'name': name, 'url': magnet.group(1)})
-                        continue
-                    
-                    ed2k = ed2k_pattern.search(line)
-                    if ed2k:
-                        name_match = re.search(r'/([^/]+)(?:\.\w+)?$', ed2k.group(1))
-                        if name_match:
-                            name = name_match.group(1)
-                        else:
-                            name = f"电驴链接{len(items)+1}"
-                        items.append({'name': name, 'url': ed2k.group(1)})
-                        continue
-                
-                if len(items) >= MAX_MAGNET_ITEMS:
+                    magnets = all_magnets[:]
+                    random.shuffle(magnets)
+                    remaining = max_items - len(magnets)
+                    if len(all_ed2ks) >= remaining:
+                        ed2ks = random.sample(all_ed2ks, remaining)
+                    else:
+                        ed2ks = all_ed2ks[:]
+                        random.shuffle(ed2ks)
+            else:
+                magnets = all_magnets[:max_items]
+                remaining = max_items - len(magnets)
+                if remaining > 0:
+                    ed2ks = all_ed2ks[:remaining]
+            
+            for magnet in magnets:
+                name_match = re.search(r'dn=([^&]+)', magnet)
+                if name_match:
+                    name = urllib.parse.unquote(name_match.group(1))
+                else:
+                    xt_match = re.search(r'xt=urn:btih:([^&]+)', magnet)
+                    if xt_match:
+                        name = f"磁力_{xt_match.group(1)[:16]}"
+                    else:
+                        name = f"磁力链接{len(items)+1}"
+                name = name.replace('\n', ' ').replace('\r', ' ').strip()
+                name = re.sub(r'[<>:"/\\|?*]', '_', name)
+                if len(name) > 80:
+                    name = name[:77] + '...'
+                items.append({'name': name, 'url': magnet})
+                if len(items) >= max_items:
                     break
+            
+            remaining = max_items - len(items)
+            for ed2k in ed2ks[:remaining]:
+                name = self._extract_ed2k_name(ed2k)
+                if not name or len(name) < 1:
+                    name = f"电驴链接{len(items)+1}"
+                name = name.replace('\n', ' ').replace('\r', ' ').strip()
+                if len(name) > 80:
+                    name = name[:77] + '...'
+                items.append({'name': name, 'url': ed2k})
+                if len(items) >= max_items:
+                    break
+            
+            if items:
+                mode_display = "随机抽取" if read_mode == MAGNET_READ_MODE_RANDOM else "顺序"
+                self.log(f"磁力解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条 (模式: {mode_display})")
         except Exception as e:
             self.log(f"解析磁力文件失败: {e}")
         
         return items
+    
+    def _parse_magnet_txt_fallback(self, file_path):
+        """备用TXT解析方法 - 更宽松的匹配"""
+        items = []
+        try:
+            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                content = f.read()
+            
+            # 更宽松的正则
+            magnet_pattern = re.compile(r'magnet:\?[^\s\n\r\'"<>《》]+', re.I)
+            ed2k_pattern = re.compile(r'ed2k://[^\s\n\r\'"<>《》]+', re.I)
+            
+            all_magnets = list(set(magnet_pattern.findall(content)))
+            all_ed2ks = list(set(ed2k_pattern.findall(content)))
+            
+            read_mode = MagnetConfigManager.get_read_mode()
+            max_items = MagnetConfigManager.get_max_items()
+            
+            magnets = []
+            ed2ks = []
+            
+            if read_mode == MAGNET_READ_MODE_RANDOM:
+                if len(all_magnets) >= max_items:
+                    magnets = random.sample(all_magnets, max_items)
+                else:
+                    magnets = all_magnets[:]
+                    random.shuffle(magnets)
+                    remaining = max_items - len(magnets)
+                    if len(all_ed2ks) >= remaining:
+                        ed2ks = random.sample(all_ed2ks, remaining)
+                    else:
+                        ed2ks = all_ed2ks[:]
+                        random.shuffle(ed2ks)
+            else:
+                magnets = all_magnets[:max_items]
+                remaining = max_items - len(magnets)
+                if remaining > 0:
+                    ed2ks = all_ed2ks[:remaining]
+            
+            for magnet in magnets:
+                name_match = re.search(r'dn=([^&]+)', magnet)
+                if name_match:
+                    name = urllib.parse.unquote(name_match.group(1))
+                else:
+                    xt_match = re.search(r'xt=urn:btih:([^&]+)', magnet)
+                    if xt_match:
+                        name = f"磁力_{xt_match.group(1)[:16]}"
+                    else:
+                        name = f"磁力链接{len(items)+1}"
+                name = name.replace('\n', ' ').replace('\r', ' ').strip()
+                name = re.sub(r'[<>:"/\\|?*]', '_', name)
+                if len(name) > 80:
+                    name = name[:77] + '...'
+                items.append({'name': name, 'url': magnet})
+                if len(items) >= max_items:
+                    break
+            
+            remaining = max_items - len(items)
+            for ed2k in ed2ks[:remaining]:
+                name = self._extract_ed2k_name(ed2k)
+                if not name or len(name) < 1:
+                    name = f"电驴链接{len(items)+1}"
+                name = name.replace('\n', ' ').replace('\r', ' ').strip()
+                if len(name) > 80:
+                    name = name[:77] + '...'
+                items.append({'name': name, 'url': ed2k})
+                if len(items) >= max_items:
+                    break
+            
+            if items:
+                mode_display = "随机抽取" if read_mode == MAGNET_READ_MODE_RANDOM else "顺序"
+                print(f"✅ 备用解析完成: {os.path.basename(file_path)}, 共 {len(items)} 条 (模式: {mode_display})")
+        except Exception as e:
+            print(f"❌ 备用解析失败: {e}")
+        return items
+    
+    def _extract_ed2k_name(self, ed2k):
+        """提取ed2k链接的文件名"""
+        name = None
+        file_match = re.search(r'\|file\|([^|]+)\|', ed2k, re.I)
+        if file_match:
+            name = file_match.group(1)
+        else:
+            last_slash = ed2k.rfind('/')
+            if last_slash != -1:
+                temp = ed2k[last_slash + 1:]
+                pipe_pos = temp.find('|')
+                if pipe_pos != -1:
+                    name = temp[:pipe_pos]
+                else:
+                    name = temp
+        if name:
+            name = name.replace('\n', ' ').replace('\r', ' ').strip()
+            name = urllib.parse.unquote(name)
+            name = re.sub(r'[<>:"/\\|?*]', '_', name)
+            if len(name) > 80:
+                name = name[:77] + '...'
+        return name
     
     def _is_magnet_txt_file(self, file_path):
         try:
@@ -2690,9 +3092,6 @@ class Spider(Spider):
     def _handle_magnet_detail(self, file_path, vod_id):
         if not os.path.exists(file_path) or not os.path.isfile(file_path):
             return {'list': []}
-        
-        ext = self.get_file_ext(file_path)
-        items = []
         
         items = self._parse_magnet_file(file_path)
         
@@ -5369,7 +5768,7 @@ class Spider(Spider):
                 'vod_name': f'⬅️ 返回 {parent_name}',
                 'vod_pic': self.file_icons['folder'],
                 'vod_remarks': '',
-                'style': {'type': 'list'}  # 返回按钮保持列表样式
+                'style': {'type': 'list'}
             })
         if filter_value:
             filter_name = "全部数字" if filter_value == 'all_digits' else (f"数字 {filter_value}" if filter_value.isdigit() else filter_value.upper())
@@ -5428,7 +5827,7 @@ class Spider(Spider):
                     'vod_name': f"📁 {display_name}",
                     'vod_pic': self.file_icons['folder'],
                     'vod_remarks': '文件夹',
-                    'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1}
                 })
             elif self.is_audio_file(f['ext']):
                 cover_url = self.get_audio_cover_ultra_fast(f['path'])
@@ -5444,7 +5843,7 @@ class Spider(Spider):
                     'vod_pic': display_pic,
                     'vod_play_url': f"播放${self.MP3_PREFIX + f['path']}",
                     'vod_remarks': '音乐 | 点击播放',
-                    'style': {'type': 'grid', 'ratio': 1},  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1},
                     'vod_player': '听'
                 })
             elif self.is_image_file(f['ext']) or f['ext'].lower() in ['heic', 'heif']:
@@ -5463,7 +5862,7 @@ class Spider(Spider):
                     'vod_name': f"🎬 {display_name}",
                     'vod_pic': self.file_icons['video'],
                     'vod_remarks': '视频 | 点击播放',
-                    'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1}
                 })
             elif ComicReader.is_supported(f['name']):
                 cover_url = ComicReader.get_cover_url(f['path'])
@@ -5481,7 +5880,7 @@ class Spider(Spider):
                     'vod_name': f"🧲 {display_name}",
                     'vod_pic': self.file_icons['magnet'],
                     'vod_remarks': '磁力/电驴链接 | 点击查看',
-                    'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1}
                 })
             else:
                 is_novel = False
@@ -5509,7 +5908,7 @@ class Spider(Spider):
                         'vod_name': f"📄 {display_name}",
                         'vod_pic': self.file_icons['file'],
                         'vod_remarks': f'{f["ext"].upper()}文件 | 点击打开' if f['ext'] else '文件 | 点击打开',
-                        'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                        'style': {'type': 'grid', 'ratio': 1}
                     })
         pagecount = (total + per_page - 1) // per_page if total > 0 else 1
         return {
@@ -5600,7 +5999,7 @@ class Spider(Spider):
                 'vod_name': f'⬅️ 返回 {parent_name}',
                 'vod_pic': self.file_icons['folder'],
                 'vod_remarks': '',
-                'style': {'type': 'list'}  # 返回按钮保持列表样式
+                'style': {'type': 'list'}
             })
         if filter_value:
             filter_name = "全部数字" if filter_value == 'all_digits' else (f"数字 {filter_value}" if filter_value.isdigit() else filter_value.upper())
@@ -5629,7 +6028,7 @@ class Spider(Spider):
                     'vod_pic': self.file_icons['folder'],
                     'vod_remarks': '🗑️ 点击删除整个文件夹',
                     'vod_remarks_color': '#F44336',
-                    'style': {'type': 'grid', 'ratio': 1},  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1},
                     'vod_player': '书'
                 })
             elif self.is_audio_file(f['ext']):
@@ -5646,7 +6045,7 @@ class Spider(Spider):
                     'vod_pic': display_pic,
                     'vod_remarks': '🗑️ 点击删除',
                     'vod_remarks_color': '#F44336',
-                    'style': {'type': 'grid', 'ratio': 1},  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1},
                     'vod_player': '书'
                 })
             elif self.is_image_file(f['ext']) or f['ext'].lower() in ['heic', 'heif']:
@@ -5656,7 +6055,7 @@ class Spider(Spider):
                     'vod_pic': f"file://{f['path']}",
                     'vod_remarks': '🗑️ 点击删除',
                     'vod_remarks_color': '#F44336',
-                    'style': {'type': 'grid', 'ratio': 1},  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1},
                     'vod_player': '书'
                 })
             elif self.is_media_file(f['ext']):
@@ -5666,7 +6065,7 @@ class Spider(Spider):
                     'vod_pic': self.file_icons['video'],
                     'vod_remarks': '🗑️ 点击删除',
                     'vod_remarks_color': '#F44336',
-                    'style': {'type': 'grid', 'ratio': 1},  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1},
                     'vod_player': '书'
                 })
             else:
@@ -5676,7 +6075,7 @@ class Spider(Spider):
                     'vod_pic': self.file_icons['file'],
                     'vod_remarks': f'🗑️ 点击删除 - {f["ext"].upper()}' if f['ext'] else '🗑️ 点击删除',
                     'vod_remarks_color': '#F44336',
-                    'style': {'type': 'grid', 'ratio': 1},  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1},
                     'vod_player': '书'
                 })
         pagecount = (total + per_page - 1) // per_page if total > 0 else 1
@@ -5800,7 +6199,7 @@ class Spider(Spider):
             'vod_pic': self.file_icons['folder'],
             'vod_remarks': '',
             'vod_tag': 'folder',
-            'style': {'type': 'list'}  # 返回按钮保持列表样式
+            'style': {'type': 'list'}
         }
     
     def _create_file_item_with_flags(self, f):
@@ -5812,7 +6211,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['folder'],
                 'vod_remarks': '文件夹',
                 'vod_tag': 'folder',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if ComicReader.is_supported(f['name']):
             cover_url = ComicReader.get_cover_url(f['path'])
@@ -5885,7 +6284,7 @@ class Spider(Spider):
                 'vod_play_url': f"播放${self.MP3_PREFIX + f['path']}",
                 'vod_remarks': remarks,
                 'vod_tag': 'audio',
-                'style': {'type': 'grid', 'ratio': 1},  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1},
                 'vod_player': '听'
             }
         if self.is_media_file(f['ext']):
@@ -5895,7 +6294,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['video'],
                 'vod_remarks': '视频',
                 'vod_tag': 'video',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if self.is_lrc_file(f['ext']):
             return {
@@ -5904,7 +6303,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['lyrics'],
                 'vod_remarks': '歌词',
                 'vod_tag': 'lrc',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext'] == 'json':
             return {
@@ -5914,7 +6313,7 @@ class Spider(Spider):
                 'vod_play_url': f"查看${self.LIST_PREFIX + self.b64u_encode(f['path'])}",
                 'vod_remarks': 'JSON数据',
                 'vod_tag': 'json',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext'] == 'php':
             return {
@@ -5923,7 +6322,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['php'],
                 'vod_remarks': 'PHP文件',
                 'vod_tag': 'php',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext'] == 'py':
             return {
@@ -5932,7 +6331,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['python'],
                 'vod_remarks': 'Python文件',
                 'vod_tag': 'python',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext'] == 'zip':
             return {
@@ -5941,7 +6340,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['zip'],
                 'vod_remarks': 'ZIP压缩包',
                 'vod_tag': 'zip',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext'] in ['rar', '7z', 'tar', 'gz', 'bz2', 'xz']:
             icon_key = 'rar' if f['ext'] == 'rar' else 'archive'
@@ -5951,7 +6350,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons[icon_key],
                 'vod_remarks': f'{f["ext"].upper()}压缩包',
                 'vod_tag': 'archive',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext'] in ['m3u', 'm3u8']:
             colors = ["#FF6B6B", "#4ECDC4", "#FFD93D", "#6BCB77", "#9D65C9", "#FF8C42", "#A2D729", "#FF6B8B", "#45B7D1", "#96CEB4"]
@@ -5965,7 +6364,7 @@ class Spider(Spider):
                 'vod_play_url': f"播放${self.LIST_PREFIX + self.b64u_encode(f['path'])}",
                 'vod_remarks': '播放列表',
                 'vod_tag': 'playlist',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if self.is_db_file(f['ext']):
             return {
@@ -5974,7 +6373,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['database'],
                 'vod_remarks': '数据库',
                 'vod_tag': 'database',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if self.is_magnet_file(f['ext']) or f['ext'] in ['xlsx', 'xls']:
             return {
@@ -5983,7 +6382,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['magnet'],
                 'vod_remarks': '磁力/电驴链接',
                 'vod_tag': 'magnet',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext'] == 'txt':
             is_live_source = False
@@ -6008,7 +6407,7 @@ class Spider(Spider):
                     'vod_pic': self.file_icons['magnet'],
                     'vod_remarks': '磁力/电驴链接',
                     'vod_tag': 'magnet',
-                    'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1}
                 }
             elif is_live_source or url_count >= 2:
                 colors = ["#FF6B6B", "#4ECDC4", "#FFD93D", "#6BCB77", "#9D65C9", "#FF8C42", "#A2D729", "#FF6B8B", "#45B7D1", "#96CEB4"]
@@ -6022,7 +6421,7 @@ class Spider(Spider):
                     'vod_play_url': f"播放${self.LIST_PREFIX + self.b64u_encode(f['path'])}",
                     'vod_remarks': f'直播源 ({url_count}个链接)',
                     'vod_tag': 'live_txt',
-                    'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1}
                 }
             elif is_novel:
                 encoded = self.b64u_encode(f['path'])
@@ -6045,7 +6444,7 @@ class Spider(Spider):
                     'vod_pic': self.file_icons['text'],
                     'vod_remarks': '文本文件',
                     'vod_tag': 'text',
-                    'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                    'style': {'type': 'grid', 'ratio': 1}
                 }
         if f['ext'] in ['xml', 'html', 'htm', 'css', 'js', 'sh', 'bash']:
             return {
@@ -6054,7 +6453,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['text'],
                 'vod_remarks': '代码文件',
                 'vod_tag': 'code',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         if f['ext']:
             return {
@@ -6063,7 +6462,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['file'],
                 'vod_remarks': f'{f["ext"].upper()}文件',
                 'vod_tag': 'unknown',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
         else:
             return {
@@ -6072,7 +6471,7 @@ class Spider(Spider):
                 'vod_pic': self.file_icons['file'],
                 'vod_remarks': '无扩展名',
                 'vod_tag': 'unknown',
-                'style': {'type': 'grid', 'ratio': 1}  # 改为网格
+                'style': {'type': 'grid', 'ratio': 1}
             }
     
     # ==================== detailContent ====================
@@ -7397,6 +7796,104 @@ class Spider(Spider):
             else:
                 obj = action_str
             act = obj.get('action', '') or obj.get('actionId', '')
+            
+            # ========== 磁力链接设置 ==========
+            if act == '磁力链接设置':
+                input_text = obj.get('url', '') or obj.get('value', '')
+                if isinstance(input_text, dict):
+                    input_text = input_text.get('text', '')
+                if input_text and input_text.strip():
+                    try:
+                        new_count = int(input_text.strip())
+                        if 10 <= new_count <= 5000:
+                            global MAX_MAGNET_ITEMS
+                            MAX_MAGNET_ITEMS = new_count
+                            MagnetConfigManager.set_max_items(new_count)
+                            self.dir_cache.clear()
+                            self.dir_cache_time.clear()
+                            return {
+                                'list': [{
+                                    'vod_id': 'action_result',
+                                    'vod_name': f'✅ 磁力链接数量已设置为: {new_count} 条',
+                                    'vod_pic': self._generate_colored_icon("#4CAF50", "✓"),
+                                    'vod_remarks': f'每次最多读取 {new_count} 条磁力链接\n已保存到配置文件，重启后仍然有效',
+                                    'style': {'type': 'list'},
+                                    'vod_player': '书'
+                                }],
+                                'page': 1,
+                                'pagecount': 1
+                            }
+                        else:
+                            return {
+                                'list': [{
+                                    'vod_id': 'action_result',
+                                    'vod_name': '❌ 数量范围: 10 ~ 5000',
+                                    'vod_pic': self._generate_colored_icon("#F44336", "✗"),
+                                    'vod_remarks': '请输入 10-5000 之间的数字',
+                                    'style': {'type': 'list'},
+                                    'vod_player': '书'
+                                }],
+                                'page': 1,
+                                'pagecount': 1
+                            }
+                    except ValueError:
+                        return {
+                            'list': [{
+                                'vod_id': 'action_result',
+                                'vod_name': '❌ 请输入有效的数字',
+                                'vod_pic': self._generate_colored_icon("#F44336", "✗"),
+                                'vod_remarks': f'当前值: {MagnetConfigManager.get_max_items()}',
+                                'style': {'type': 'list'},
+                                'vod_player': '书'
+                            }],
+                            'page': 1,
+                            'pagecount': 1
+                        }
+                else:
+                    return {
+                        'actionId': '单项输入',
+                        'id': 'text',
+                        'type': 'input',
+                        'title': '🧲 磁力链接设置',
+                        'tip': f'当前每次读取 {MagnetConfigManager.get_max_items()} 条\n请输入新数量 (10-5000)',
+                        'value': str(MagnetConfigManager.get_max_items()),
+                        'msg': '请输入磁力链接最大读取数量'
+                    }
+            
+            # ========== 磁力读取模式切换 ==========
+            if act == '磁力读取模式':
+                current_mode = MagnetConfigManager.get_read_mode()
+                if current_mode == MAGNET_READ_MODE_ORDER:
+                    MagnetConfigManager.set_read_mode(MAGNET_READ_MODE_RANDOM)
+                    new_mode_display = "🎲 随机"
+                    mode_desc = "每次打开磁力文件时，从所有链接中随机抽取指定数量的链接"
+                else:
+                    MagnetConfigManager.set_read_mode(MAGNET_READ_MODE_ORDER)
+                    new_mode_display = "📋 顺序"
+                    mode_desc = "每次打开磁力文件时，从开头顺序读取指定数量的链接"
+                
+                global MAGNET_READ_MODE
+                MAGNET_READ_MODE = MagnetConfigManager.get_read_mode()
+                
+                self.dir_cache.clear()
+                self.dir_cache_time.clear()
+                self.audio_list_cache.clear()
+                self.audio_list_cache_time.clear()
+                
+                return {
+                    'list': [{
+                        'vod_id': 'action_result',
+                        'vod_name': f'✅ 磁力读取模式已切换为: {new_mode_display}',
+                        'vod_pic': self._generate_colored_icon("#4CAF50", "🔄"),
+                        'vod_remarks': f'{mode_desc}\n当前数量: {MagnetConfigManager.get_max_items()} 条\n已保存到配置文件，重启后仍然有效',
+                        'style': {'type': 'list'},
+                        'vod_player': '书'
+                    }],
+                    'page': 1,
+                    'pagecount': 1
+                }
+            
+            # ========== 其他动作 ==========
             if act == '单项输入':
                 if self.pending_rename_path:
                     new_name = obj.get('url', '') or obj.get('value', '')
@@ -7485,10 +7982,12 @@ class Spider(Spider):
                             'value': '',
                             'msg': '请输入'
                         }
+            
             if act == 'OPEN_URL':
                 url = obj.get('url', '')
                 if url:
                     return self.web_action_browser._open_url_action(url, obj.get('title', ''))
+            
             if act == '访问网址':
                 url = obj.get('url', '') or obj.get('value', '')
                 if isinstance(url, dict):
@@ -7507,6 +8006,7 @@ class Spider(Spider):
                         'value': '',
                         'msg': '请输入网址'
                     }
+            
             if act == '添加书签':
                 input_text = obj.get('url', '') or obj.get('value', '')
                 if isinstance(input_text, dict):
@@ -7574,6 +8074,7 @@ class Spider(Spider):
                         'value': '',
                         'msg': '请输入书签信息'
                     }
+            
             if act == '删除书签':
                 input_text = obj.get('url', '') or obj.get('value', '')
                 if isinstance(input_text, dict):
@@ -7619,6 +8120,7 @@ class Spider(Spider):
                         'value': '',
                         'msg': '请输入书签名'
                     }
+            
             if act == '修改书签名':
                 input_text = obj.get('url', '') or obj.get('value', '')
                 if isinstance(input_text, dict):
@@ -7684,6 +8186,7 @@ class Spider(Spider):
                         'value': '',
                         'msg': '请输入修改信息'
                     }
+            
             return None
         except Exception as e:
             print(f"❌ action 错误: {e}")

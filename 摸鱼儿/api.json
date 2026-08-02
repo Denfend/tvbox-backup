@@ -1,5 +1,3 @@
-//资源全部免费，仅供测试交流，请勿内置传播与转卖，微信公众号：奇奇资源库，交流Q群号码：90859992。
-
 {
     "spider": "./spider.jar",
     "logo": "https://modelscope-resouces.oss-cn-zhangjiakou.aliyuncs.com/avatar%2Ff5309172-1af6-4c4f-a1c5-a4773a1cc718.gif",
@@ -8,7 +6,7 @@
     "sites": [
         {
             "key": "Douban",
-            "name": "🌕️┆片单┆精选",
+            "name": "🐟摸鱼┃本地",
             "type": 3,
             "api": "csp_PianDan",
             "searchable": 1,
@@ -56,15 +54,6 @@
             "type": 3,
             "api": "csp_ALLLive",
             "searchable": 1
-        },
-        {
-            "key": "VideoX",
-            "name": "📺┆小北┆云视",
-            "type": 3,
-            "api": "csp_VideoX",
-            "searchable": 1,
-            "changeable": 1,
-            "filterable": 1
         },
         {
             "key": "bili",
@@ -524,6 +513,15 @@
             "ext": "https://yunpan6.com/"
         },
         {
+            "key": "VideoX",
+            "name": "📺┆小北┆云视",
+            "type": 3,
+            "api": "csp_VideoX",
+            "searchable": 1,
+            "changeable": 1,
+            "filterable": 1
+        },
+        {
             "key": "Wwys",
             "name": "🍙┆糯米┆影视",
             "type": 3,
@@ -594,18 +592,6 @@
             "changeable": 1
         },
         {
-            "key": "Ikanbot",
-            "name": "🥰┆爱看┆影视",
-            "type": 3,
-            "api": "csp_Ikanbot",
-            "searchable": 1,
-            "filterable": 0,
-            "ext": {
-                "box": "TVBox",
-                "danmu": false
-            }
-        },
-        {
             "key": "HonHon",
             "name": "🍅┆红红┆短剧",
             "type": 3,
@@ -632,6 +618,17 @@
             "changeable": 1
         },
         {
+            "key": "XingHui",
+            "name": "✨┆星绘┆动漫",
+            "type": 3,
+            "api": "csp_XingHui",
+            "searchable": 1,
+            "quickSearch": 1,
+            "changeable": 1,
+            "filterable": 1,
+            "ext": "https://max.moyu666666.top/xinghui.php"
+        },
+        {
             "key": "FanShu",
             "name": "🍠┆番薯┆动漫",
             "type": 3,
@@ -646,17 +643,6 @@
             "type": 3,
             "api": "csp_App88",
             "ext": "AcT3r+Yx4xV/LlB7Os5BUaHRLhSxKWwSAgpq3V+7Eo/lCbgRu4w9WaFSZNmvzIyEv57jMmi3y9UyfY2V3hG6r2ZXOYxjb2VtNGcc31qnT/0V8c5RhLl5yhVOC1di9IjfQ/w+842AXS7IaMxh6737IMQrO04oidEfNkqKs39imu3vmC7Qu0fR1zcCk4JWmurxw4V7qab1Sc/gkANOoml0aHP4VRJJ+vIuIb9yQZNRyOjKUjC0XQmPKJbcexNyZqnRghr5ADZOAN3NMjlQzd914ixCDj5ME+wlkvmbTjL+ECb0EG5LfX/ATTYr8e0EWLfOBzVon/BrbJdZU5m3k4jVSQwEjREWtS1z9bbii6G9ts77nx3P3smsdE9Mu4dEYZaSkekI62B98hP4gLCvw7qw8wZlymehntj/MTc7KupQ9sCKzPMiu8yz4eed4PGdfc6HMg=="
-        },
-        {
-            "key": "XiFan",
-            "name": "🥣┆稀饭┆动漫",
-            "type": 3,
-            "api": "csp_XiFan",
-            "searchable": 1,
-            "quickSearch": 1,
-            "ext": {
-                "SiteUrl": "https://next.xifanacg.com"
-            }
         },
         {
             "key": "Manbo",

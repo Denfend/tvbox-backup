@@ -1,5 +1,3 @@
-//资源全部免费，仅供测试交流，请勿内置传播与转卖，微信公众号：奇奇资源库，交流Q群号码：90859992。
-
 {
     "spider": "./spider.jar",
     "wallpaper": "http://王二小放牛娃牛逼.999888987.xyz",
@@ -7,7 +5,7 @@
     "sites": [
         {
             "key": "NewDouBan",
-            "name": "🐮【王二小放牛娃】🐮",
+            "name": "🐮王二小┃本地",
             "type": 3,
             "api": "csp_NewDouBanGuard",
             "indexs": 1,
@@ -18,7 +16,7 @@
         },
         {
             "key": "Doubana",
-            "name": "🐮【更新日期:20260717】🐮",
+            "name": "🐮【更新日期:20260721】🐮",
             "type": 3,
             "api": "csp_NewDouBanGuard",
             "indexs": 1,
@@ -32,6 +30,7 @@
             "name": "⬇️【网盘类先扫码】⬇️",
             "type": 3,
             "api": "csp_NewDouBanGuard",
+            "indexs": 1,
             "searchable": 0,
             "quickSearch": 0,
             "filterable": 0,
