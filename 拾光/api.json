@@ -1,6 +1,6 @@
 {
     "sites_count": 15,
-    "wallpaper": "https://api.likepoems.com/img/bing/",
+    "wallpaper": "https://bingw.jasonzeng.dev/?index=random",
     "logo": "./img/logo.gif",
     "homeLogo": "./img/logo.gif",
     "warningText": "欢迎使用TVBox，祝您观影愉快",
@@ -8,7 +8,7 @@
     "sites": [
         {
             "key": "cat_豆瓣",
-            "name": "📱拾光｜本地",
+            "name": "📱豆瓣ᶜᵃᵗ｜推荐",
             "type": 3,
             "api": "./js/豆瓣.js",
             "style": {
@@ -16,15 +16,6 @@
                 "ratio": 1
             },
             "changeable": 1
-        },
-        {
-            "key": "youtub.py",
-            "name": "📱Youtub｜世界",
-            "type": 3,
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "api": "./py/gogogo.py"
         },
         {
             "key": "EmbyJS",
@@ -45,6 +36,39 @@
             "filterable": 0
         },
         {
+            "key": "py_智慧教育",
+            "name": "📱智慧ᵖʸ｜教育",
+            "type": 3,
+            "api": "./py/智慧教育.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_采集大全",
+            "name": "📱采集ᵖʸ｜聚合",
+            "type": 3,
+            "api": "./py/采集大全.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_采集大王",
+            "name": "📱采集ᵖʸ｜聚合",
+            "type": 3,
+            "api": "./py/采集之王.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
             "key": "py_央视",
             "name": "📱央视ᵖʸ｜聚合",
             "type": 3,
@@ -58,6 +82,21 @@
                 "ratio": 1.333
             },
             "playerType": 2
+        },
+        {
+            "key": "直播转点播",
+            "name": "📱央视ᵖʸ┃电视",
+            "type": 3,
+            "api": "./img/live2vod@v4.py",
+            "searchable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "ext": {
+                "config_file": "./img/live_user.json",
+                "代理": [
+                    "http://127.0.0.1:2080"
+                ]
+            }
         },
         {
             "key": "py_采集",
@@ -86,6 +125,17 @@
             "name": "📱企鹅ᵖʸ｜APP",
             "type": 3,
             "api": "./py/企鹅.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_优酷",
+            "name": "📱优酷ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/优酷.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -167,6 +217,20 @@
             "ext": "./js/可可影视.js"
         },
         {
+            "key": "片库.js",
+            "name": "📱片库ʲˢ｜APP",
+            "type": 3,
+            "api": "./js/片库影视.js",
+            "changeable": 0
+        },
+        {
+            "key": "开心影视.js",
+            "name": "📱开心ʲˢ｜APP",
+            "type": 3,
+            "api": "./js/开心.js",
+            "changeable": 0
+        },
+        {
             "key": "py_毒舌",
             "name": "📱毒蛇ᵖʸ｜APP",
             "type": 3,
@@ -244,10 +308,31 @@
             "playerType": 2
         },
         {
-            "key": "py_歪比巴卜",
-            "name": "📱歪比ᵖʸ｜APP",
+            "key": "py_枫叶影视",
+            "name": "📱枫叶ᵖʸ｜APP",
             "type": 3,
-            "api": "./py/歪比巴卜.py",
+            "api": "./py/枫叶影视.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "枫叶影院",
+            "name": "📱枫叶ᶜᵃᵗ｜APP",
+            "type": 3,
+            "api": "./js/枫叶.js",
+            "searchable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "changeable": 0
+        },
+        {
+            "key": "py_歪理歪气",
+            "name": "📱歪奇ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/歪理歪气.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -365,10 +450,10 @@
             "playerType": 2
         },
         {
-            "key": "py_奈飞库",
-            "name": "📱奈飞网ᵖʸ｜APP",
+            "key": "py_五大聚合库",
+            "name": "📱聚合库ᵖʸ｜APP",
             "type": 3,
-            "api": "./py/奈飞.py",
+            "api": "./py/五大平台.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -398,10 +483,10 @@
             "playerType": 2
         },
         {
-            "key": "py_山楂影视",
-            "name": "📱山楂网ᵖʸ｜APP",
+            "key": "py_橘汁影视",
+            "name": "📱橘汁网ᵖʸ｜APP",
             "type": 3,
-            "api": "./py/山楂影视.py",
+            "api": "./py/橘汁.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -418,6 +503,227 @@
             "filterable": 1,
             "ext": "https://gimyplus.com",
             "timeout": 60
+        },
+        {
+            "key": "py_咕噜",
+            "name": "📱咕噜网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/咕噜.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_剧播",
+            "name": "📱剧播网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/剧OK.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_movie",
+            "name": "📱摩旅网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/movie.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_皮皮",
+            "name": "📱皮皮网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/皮皮虾.py",
+            "ext": "http://43.248.117.123:4680",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_Pomo",
+            "name": "📱Pomoᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/Pomo4K.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_拾光",
+            "name": "📱拾光网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/拾光.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_开心影视",
+            "name": "📱开心ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/开心影视.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_VIP电影",
+            "name": "📱VIP电影ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/vipdy.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_北觅",
+            "name": "📱北觅网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/北觅.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_看剧AI",
+            "name": "📱看剧AIᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/看剧AI.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_看剧4k",
+            "name": "📱看剧AIᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/看剧AI.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_看剧",
+            "name": "📱看剧AIᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/看剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_厂长",
+            "name": "📱厂长ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/厂长.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_六九影院",
+            "name": "📱六九ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/六九影院.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_番茄影视",
+            "name": "📱番茄ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/番茄影视.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_秀秀影视",
+            "name": "📱秀秀ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/秀秀影视.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_鬼片之家",
+            "name": "📱鬼片ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/鬼片之家.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_美剧天堂",
+            "name": "📱美剧网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/美剧网.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_韩小圈",
+            "name": "📱韩小圈ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/韩小圈.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_韩剧巴士",
+            "name": "📱韩剧网ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/韩剧巴士.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
         },
         {
             "key": "cat_骚火",
@@ -586,6 +892,28 @@
             }
         },
         {
+            "key": "cat_剧踪网",
+            "name": "📱剧踪网ᶜᵃᵗ｜APP",
+            "type": 3,
+            "api": "./js/剧踪.js",
+            "style": {
+                "type": "rect",
+                "ratio": 1
+            },
+            "changeable": 1
+        },
+        {
+            "key": "cat_西瓜视频",
+            "name": "📱西瓜网ᶜᵃᵗ｜APP",
+            "type": 3,
+            "api": "./js/西瓜视频.js",
+            "style": {
+                "type": "rect",
+                "ratio": 1
+            },
+            "changeable": 1
+        },
+        {
             "key": "🐮牛牛",
             "name": "📱牛牛网ᶜʲ｜采集",
             "type": 0,
@@ -729,6 +1057,17 @@
             "playerType": 2
         },
         {
+            "key": "哆啦新番社",
+            "name": "📱哆啦ʲˢᵒⁿ｜动漫",
+            "type": 3,
+            "api": "csp_XBPQ",
+            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
+            "searchable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "ext": "./xbpq/哆啦新番社.json"
+        },
+        {
             "key": "漫闪_JAR",
             "name": "📱漫闪ᵖʸ｜动漫",
             "type": 3,
@@ -770,7 +1109,95 @@
             "filterable": 1
         },
         {
-            "key": "Cat_围观",
+            "key": "py_播播短剧",
+            "name": "📱播播ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/播播短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_红果本地网",
+            "name": "📱红果网ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/红果短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_红果短剧本地影视",
+            "name": "📱红果ᵖʸ｜APP",
+            "type": 3,
+            "api": "./py/hongguo.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_西饭版",
+            "name": "📱西饭ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/西饭短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_hongguo去锁版",
+            "name": "📱果果ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/hongguo去锁版.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_hongguo-去锁版",
+            "name": "📱果果-去锁版ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/hongguo-去锁版.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_草莓短剧",
+            "name": "📱草莓ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/草莓短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_七猫",
+            "name": "📱七猫ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/七猫短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "Cat_围观短剧",
             "name": "📱 围观ᶜᵃᵗ丨短剧",
             "type": 3,
             "api": "./open/weiguan_dj.js",
@@ -788,21 +1215,10 @@
             "filterable": 1
         },
         {
-            "key": "cat_985",
-            "name": "📱短剧网ᶜᵃᵗ｜短剧",
+            "key": "py_犀牛",
+            "name": "📱犀牛网ᵖʸ｜短剧",
             "type": 3,
-            "api": "./js/985短剧网.js",
-            "style": {
-                "type": "rect",
-                "ratio": 1
-            },
-            "changeable": 1
-        },
-        {
-            "key": "py_红果果",
-            "name": "📱红果网ᵖʸ｜短剧",
-            "type": 3,
-            "api": "./py/红果果.py",
+            "api": "./py/犀牛短剧.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -810,10 +1226,10 @@
             "playerType": 2
         },
         {
-            "key": "py_黄豆",
-            "name": "📱黄豆ᵖʸ｜短剧",
+            "key": "py_西瓜短剧",
+            "name": "📱西瓜网ᵖʸ｜短剧",
             "type": 3,
-            "api": "./xbpq/黄豆短剧.py",
+            "api": "./py/西瓜短剧.py",
             "searchable": 1,
             "changeable": 1,
             "quickSearch": 1,
@@ -821,15 +1237,37 @@
             "playerType": 2
         },
         {
-            "key": "擦边",
-            "name": "📱擦边ʲˢᵒⁿ｜短剧",
+            "key": "py_映刻",
+            "name": "📱映刻网ᵖʸ｜短剧",
             "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
+            "api": "./py/映刻.py",
             "searchable": 1,
+            "changeable": 1,
             "quickSearch": 1,
             "filterable": 1,
-            "ext": "./xbpq/擦边.json"
+            "playerType": 2
+        },
+        {
+            "key": "py_印度",
+            "name": "📱国际网ᵖʸ｜短剧",
+            "type": 3,
+            "api": "./py/印度短剧.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_哔哩聚合",
+            "name": "📱哔哩ᵖʸ｜聚合",
+            "type": 3,
+            "api": "./py/哔哩聚合.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
         },
         {
             "key": "cat_哔哩",
@@ -926,6 +1364,28 @@
             "playerType": 2
         },
         {
+            "key": "py_枫叶音乐",
+            "name": "📱枫叶ᵖʸ｜音乐",
+            "type": 3,
+            "api": "./py/枫叶音乐.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_爱听音乐",
+            "name": "📱爱听ᵖʸ｜音乐",
+            "type": 3,
+            "api": "./py/爱听音乐.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
             "key": "Cat_听海",
             "name": "📱听海ᶜᵃᵗ丨音乐",
             "type": 3,
@@ -977,6 +1437,28 @@
                 "ratio": 1
             },
             "changeable": 1
+        },
+        {
+            "key": "py_酷狗音乐",
+            "name": "📱酷狗ᵖʸ｜音乐",
+            "type": 3,
+            "api": "./py/酷狗音乐.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
+        },
+        {
+            "key": "py_汽水音乐",
+            "name": "📱汽水ᵖʸ｜音乐",
+            "type": 3,
+            "api": "./py/汽水音乐.py",
+            "searchable": 1,
+            "changeable": 1,
+            "quickSearch": 1,
+            "filterable": 1,
+            "playerType": 2
         },
         {
             "key": "py_糖豆",
@@ -1064,259 +1546,6 @@
             "searchable": 1,
             "quickSearch": 0,
             "filterable": 1
-        },
-        {
-            "key": "聚合",
-            "name": "📱聚合ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/聚合.json"
-        },
-        {
-            "key": "py_黄豆擦边",
-            "name": "📱黄豆ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./xbpq/黄豆擦边.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_直播",
-            "name": "📱直播ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./xbpq/直播.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_51吸瓜动态版",
-            "name": "📱吸瓜ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./py/51吸瓜动态版.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_熊猫",
-            "name": "📱熊猫ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./py/熊猫秒播.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_Pandalive",
-            "name": "📱韩媒ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./py/Pandalive.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_UAA",
-            "name": "📱UAAᵖʸ｜音乐",
-            "type": 3,
-            "api": "./py/uaa有声.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "91探花",
-            "name": "📱91探花ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/91探花.json"
-        },
-        {
-            "key": "91吃瓜",
-            "name": "📱91吃瓜ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/91吃瓜.json"
-        },
-        {
-            "key": "小丑",
-            "name": "📱小丑ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/小丑.json"
-        },
-        {
-            "key": "404",
-            "name": "📱四零四ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/404.json"
-        },
-        {
-            "key": "极乐禁区",
-            "name": "📱极乐ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/极乐禁区.json"
-        },
-        {
-            "key": "Aries",
-            "name": "📱Ariesʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/Aries.json"
-        },
-        {
-            "key": "91情报局",
-            "name": "📱情报局ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/91情报局.json"
-        },
-        {
-            "key": "猫娘动漫",
-            "name": "📱猫漫剧ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/猫娘动漫.json"
-        },
-        {
-            "key": "搜索仓库",
-            "name": "📱搜索ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/射窝.json"
-        },
-        {
-            "key": "一起网",
-            "name": "📱一起玩ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/一起玩.json"
-        },
-        {
-            "key": "色彩仓库",
-            "name": "📱仓库ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/hsck.json"
-        },
-        {
-            "key": "py_土豆",
-            "name": "📱土豆ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./xbpq/土豆.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_新土豆",
-            "name": "📱新豆ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./xbpq/新豆.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_stripchat",
-            "name": "📱Strip🪜ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./xbpq/stripchat.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "py_撸一撸",
-            "name": "📱撸一撸🪜ᵖʸ｜夜晚",
-            "type": 3,
-            "api": "./xbpq/撸一撸.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
-        {
-            "key": "JAVDAY",
-            "name": "📱Javday🪜ʲˢᵒⁿ｜夜晚",
-            "type": 3,
-            "api": "csp_XBPQ",
-            "jar": "https://gitee.com/xianluyuan/jar/raw/master/xyqxbpq.jar",
-            "searchable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "ext": "./xbpq/JAVDAY.json"
         },
         {
             "key": "Cat_闪电[盘]",
@@ -1474,17 +1703,6 @@
     "parses": [],
     "lives": [
         {
-            "name": "📡咪咕直播",
-            "type": 0,
-            "url": "https://gh-proxy.com/https://raw.githubusercontent.com/develop202/migu_video/refs/heads/main/interface.txt",
-            "ua": "okHttp/Mod-1.1.0"
-        },
-        {
-            "name": "📡体育直播",
-            "type": 0,
-            "url": "http://82.156.243.185:33389/fwc.m3u"
-        },
-        {
             "name": "📡裤佬直播",
             "type": 0,
             "url": "https://live.445569.xyz/live.m3u"
@@ -1492,7 +1710,7 @@
         {
             "name": "👖裤佬体育直播",
             "type": 0,
-            "url": "https://sports.445569.xyz/all.m3u"
+            "url": "https://jsnzkpg.de5.net/all.m3u"
         },
         {
             "name": "👖裤佬抖音直播",

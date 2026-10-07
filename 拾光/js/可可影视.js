@@ -49,7 +49,7 @@ var rule = {
         lists: '.episode-list:eq(#id) a',
     },
     搜索: '.search-result-list&&a;.title:eq(1)&&Text;.search-result-item-pic&&img&&data-original;.search-result-item-header&&Text;a&&href;.desc&&Text',
-    图片替换:'https://www.keke5.app=>https://vres.zyxpedu.com',
+    图片替换:'https://www.keke5.app=>https://vres.cyscyy.com',
     预处理: $js.toString(() => {
         function extractHashFromResponse(ruleHost) {
             try {

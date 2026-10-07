@@ -5,6 +5,13 @@ var BILI_COOKIE = '';
 var BILI_GUEST_COOKIE = '';  // 自动获取的访客 Cookie
 var extConfig = {};
 
+// 运行时随机生成 buvid3/b_nut：模拟真实浏览器指纹，避免所有端共用同一指纹被 B 站风控识别
+function genBuvid3() {
+    const hex = () => Math.floor(Math.random() * 0x10000).toString(16).toUpperCase().padStart(4, '0');
+    return hex() + hex() + '-' + hex() + '-' + hex() + '-' + hex() + '-' + hex() + hex() + hex() + hex() + 'infoc';
+}
+var BILI_BROWSER_COOKIE = 'buvid3=' + genBuvid3() + '; b_nut=' + Math.floor(Date.now() / 1000);
+
 const PLACEHOLDER = 'https://i0.hdslb.com/bfs/static/jinkela/video/asserts/nocover.png';
 const DEFAULT_TYPE = '音乐#新闻#白噪音#沙雕动漫#虾仁#短剧#电影#歌曲#演唱会#鬼畜#搞笑#脑洞乌托邦#相声#小品#戏曲#音乐#MV#舞曲#舞蹈#纪录片#健身#帕梅拉#武术#太极拳#广场舞#体育#球星#世界杯#UP主#小姐姐#女优#美食#食谱#荒野求生#旅游#风景#游戏#解说#演讲#考公考试#平面设计#软件教学';     // 分类兜底
 
@@ -47,7 +54,7 @@ const mixinKeyEncTab = [
   11, 36, 20, 34, 44, 52
 ];
 
-let wbiKeyCache = { key: '', hour: -1 };
+let wbiKeyCache = { key: '', hour: -1, lastFail: 0, refreshing: false };
 
 function getMixinKey(orig) {
   let temp = '';
@@ -60,10 +67,16 @@ function getMixinKey(orig) {
 async function updateWbiKey() {
   const now = new Date();
   const hour = now.getHours();
+  // 已有有效 key 且本小时内已刷新，直接复用
   if (wbiKeyCache.key && wbiKeyCache.hour === hour) return;
+  // 正在刷新中，避免并发重复打 nav
+  if (wbiKeyCache.refreshing) return;
+  // 最近 6 秒内刚失败过，节流避免高频撞风控
+  if (!wbiKeyCache.key && Date.now() - wbiKeyCache.lastFail < 6000) return;
 
   // 用当前有效的 Cookie 请求 wbi 密钥
-  const ck = BILI_COOKIE || BILI_GUEST_COOKIE || 'buvid3=84B0395D-C9F2-C490-E92E-A09AB48FE26E71636infoc';
+  const ck = BILI_COOKIE || BILI_GUEST_COOKIE || BILI_BROWSER_COOKIE;
+  wbiKeyCache.refreshing = true;
   try {
     const resp = await req('https://api.bilibili.com/x/web-interface/nav', {
       headers: {
@@ -71,27 +84,40 @@ async function updateWbiKey() {
         'Referer': 'https://www.bilibili.com',
         'Origin': 'https://www.bilibili.com',
         'Cookie': ck
-      }
+      },
+      timeout: 10000
     });
     const data = JSON.parse(resp.content);
-    const imgUrl = data.data.wbi_img.img_url;
-    const subUrl = data.data.wbi_img.sub_url;
-    const imgKey = imgUrl.split('/').pop().split('.')[0];
-    const subKey = subUrl.split('/').pop().split('.')[0];
-    wbiKeyCache.key = getMixinKey(imgKey + subKey);
-    wbiKeyCache.hour = hour;
+    const wbi = data && data.data && data.data.wbi_img;
+    if (wbi && wbi.img_url && wbi.sub_url) {
+      const imgUrl = wbi.img_url;
+      const subUrl = wbi.sub_url;
+      const imgKey = imgUrl.split('/').pop().split('.')[0];
+      const subKey = subUrl.split('/').pop().split('.')[0];
+      if (imgKey && subKey) {
+        wbiKeyCache.key = getMixinKey(imgKey + subKey);
+        wbiKeyCache.hour = hour;
+        return;
+      }
+    }
+    // nav 返回异常（未登录/-412 等）：保留旧 key 继续用，记录失败时间节流
+    wbiKeyCache.lastFail = Date.now();
   } catch (e) {
-    wbiKeyCache.key = '';  
+    // 网络失败：保留旧 key，记录失败时间节流
+    wbiKeyCache.lastFail = Date.now();
+  } finally {
+    wbiKeyCache.refreshing = false;
   }
 }
 
 function encWbi(params, key) {
-  if (!key) return '';
   const sortedKeys = Object.keys(params).sort();
   const query = sortedKeys.map(k => {
     const v = params[k];
     return encodeURIComponent(k) + '=' + encodeURIComponent(v).replace(/[!'()*]/g, '');
   }).join('&');
+  // 无 key 时降级为普通参数（不带 w_rid），避免拼出无参数的 URL
+  if (!key) return query;
   const w_rid = CryptoJS.MD5(query + key).toString();
   return query + '&w_rid=' + w_rid;
 }
@@ -100,7 +126,10 @@ async function fetchGuestCookie() {
   try {
     const resp = await req('https://space.bilibili.com/2/video', {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Referer': 'https://www.bilibili.com',
+        'Origin': 'https://www.bilibili.com',
+        'Cookie': BILI_BROWSER_COOKIE
       },
       timeout: 8000
     });
@@ -115,19 +144,19 @@ async function fetchGuestCookie() {
 }
 
 function getHeaders(useCookie) {
-    let ck = BILI_COOKIE || BILI_GUEST_COOKIE || 'buvid3=84B0395D-C9F2-C490-E92E-A09AB48FE26E71636infoc';
+    let ck = BILI_COOKIE || BILI_GUEST_COOKIE || BILI_BROWSER_COOKIE;
     return {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
         'Referer': 'https://www.bilibili.com',
         'Origin': 'https://www.bilibili.com',
-        'Cookie': useCookie ? ck : 'buvid3=84B0395D-C9F2-C490-E92E-A09AB48FE26E71636infoc'
+        'Cookie': useCookie ? ck : BILI_BROWSER_COOKIE
     };
 }
 
 function searchHeaders() {
-    let ck = BILI_COOKIE || BILI_GUEST_COOKIE || 'buvid3=84B0395D-C9F2-C490-E92E-A09AB48FE26E71636infoc';
+    let ck = BILI_COOKIE || BILI_GUEST_COOKIE || BILI_BROWSER_COOKIE;
     return {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
         'Referer': 'https://www.bilibili.com',
         'Origin': 'https://www.bilibili.com',
         'Cookie': ck
@@ -209,6 +238,51 @@ async function home(filter) {
 
 async function homeVod() { return JSON.stringify({ list: [] }); }
 
+// 指数递增 + 随机抖动的退避：避免与风控窗口同步齐射
+function sleepBackoff(attempt, maxAttempts) {
+    if (attempt >= maxAttempts - 1) return Promise.resolve();
+    const base = 600 + attempt * 400;
+    const jitter = Math.floor(Math.random() * 300);
+    return new Promise(resolve => setTimeout(resolve, base + jitter));
+}
+
+// 搜索结果解析（主/备用通道共用）
+function buildSearchList(items) {
+    let list = [];
+    for (let v of items || []) {
+        if (!v || !v.bvid) {
+            // 搜索接口混入广告/标签项时缺少 bvid，跳过
+            if (v && v.aid) {
+                list.push({
+                    vod_id: 'BV' + v.aid + '@' + v.aid,
+                    vod_name: decodeHtml(String(v.title || '').replace(/<[^>]*>/g, '')),
+                    vod_pic: (v.pic && v.pic.startsWith('//') ? 'https:' + v.pic : (v.pic || PLACEHOLDER)),
+                    vod_remarks: fmtDuration(v.duration) || ''
+                });
+                continue;
+            }
+            continue;
+        }
+        let img = v.pic || '';
+        if (img.startsWith('//')) img = 'https:' + img;
+        if (!img) img = PLACEHOLDER;
+        let durationStr = fmtDuration(v.duration);
+        let playStr = formatCount(v.play);
+        let danmuStr = formatCount(v.danmaku);
+        let remarkParts = [];
+        if (durationStr) remarkParts.push(durationStr);
+        if (playStr) remarkParts.push(playStr + '播放');
+        if (danmuStr) remarkParts.push(danmuStr + '弹幕');
+        list.push({
+            vod_id: (v.bvid || 'BV' + v.aid) + '@' + v.aid,
+            vod_name: decodeHtml(String(v.title || '').replace(/<[^>]*>/g, '')),
+            vod_pic: img,
+            vod_remarks: remarkParts.join(' | ')
+        });
+    }
+    return list;
+}
+
 async function category(tid, pg, filterParams, extendParams) {
     if (typeof tid === 'string' && tid.endsWith('_clicklink')) tid = tid.split('_')[0];
     let page = parseInt(pg) || 1;
@@ -217,54 +291,57 @@ async function category(tid, pg, filterParams, extendParams) {
     if (extendParams) Object.assign(sel, extendParams);
     let order = sel.order || 'totalrank';
     let duration = sel.duration || '0';
-    let keyword = tid;
+    let keyword = String(tid || '').trim();
     if (sel.tid) keyword += ' ' + sel.tid;
+    keyword = keyword.trim();
+    if (!keyword) {
+        return JSON.stringify({ list: [{ vod_id: '0', vod_name: '无结果', vod_pic: PLACEHOLDER }], page, pagecount: 1, limit: 20, total: 0 });
+    }
 
     await updateWbiKey();
-    const params = {
-        search_type: 'video',
-        keyword: keyword,
-        order: order,
-        duration: duration,
-        page: page
-    };
-    const query = encWbi(params, wbiKeyCache.key);
-    const url = 'https://api.bilibili.com/x/web-interface/wbi/search/type?' + query;
-
-    for (let retry = 0; retry < 3; retry++) {
+    const baseParams = { search_type: 'video', keyword, order, duration, page };
+    const MAX_ATTEMPTS = 6;   // 主通道(带签名)4次 + 备用通道(免签名旧接口)2次
+    let lastErr = '';
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        const isBackup = attempt >= 4;
         try {
-            let resp = await req(url, { headers: searchHeaders(), timeout: 8000 });
-            if (!resp || !resp.content) continue;
-            let data = JSON.parse(resp.content);
-            let items = (data.data && data.data.result) || [];
-            let list = items.map(v => {
-                let img = v.pic || '';
-                if (img.startsWith('//')) img = 'https:' + img;
-                if (!img) img = PLACEHOLDER;
-                let durationStr = fmtDuration(v.duration);
-                let playStr = formatCount(v.play);
-                let danmuStr = formatCount(v.danmaku);
-                let remarkParts = [];
-                if (durationStr) remarkParts.push(durationStr);
-                if (playStr) remarkParts.push(playStr + '播放');
-                if (danmuStr) remarkParts.push(danmuStr + '弹幕');
-                return {
-                    vod_id: v.bvid + '@' + v.aid,
-                    vod_name: decodeHtml(v.title.replace(/<[^>]*>/g, '')),
-                    vod_pic: img,
-                    vod_remarks: remarkParts.join(' | ')
-                };
-            });
+            // 主通道每次重试前确保 key 最新（刷新后 w_rid 同步重建）
+            if (!isBackup) await updateWbiKey();
+            // 备用通道强制免签名（旧版 search/type 风控策略不同，双通道互补）
+            const query = isBackup ? encWbi(baseParams, '') : encWbi(baseParams, wbiKeyCache.key);
+            const url = (isBackup ? 'https://api.bilibili.com/x/web-interface/search/type?' : 'https://api.bilibili.com/x/web-interface/wbi/search/type?') + query;
+            let resp = await req(url, { headers: searchHeaders(), timeout: 10000 });
+            if (!resp || !resp.content) {
+                lastErr = 'empty(' + (isBackup ? '备用' : '主') + ')';
+                await sleepBackoff(attempt, MAX_ATTEMPTS);
+                continue;
+            }
+            let data;
+            try { data = JSON.parse(resp.content); } catch (e) { lastErr = 'parse'; await sleepBackoff(attempt, MAX_ATTEMPTS); continue; }
+            if (data.code !== 0) {
+                lastErr = 'code:' + data.code + '(' + (isBackup ? '备用' : '主') + ')';
+                await sleepBackoff(attempt, MAX_ATTEMPTS);
+                continue;
+            }
+            let ddata = data.data;
+            // B 站间歇性风控：code=0 但只有 v_voucher（或 data 异常）→ 视为失败重试
+            if (!ddata || (ddata.v_voucher && !ddata.result)) {
+                lastErr = 'voucher(' + (isBackup ? '备用' : '主') + ')';
+                await sleepBackoff(attempt, MAX_ATTEMPTS);
+                continue;
+            }
+            let list = buildSearchList(ddata.result);
             let hasMore = list.length >= 20;
             if (!list.length) list.push({ vod_id: '0', vod_name: '无结果', vod_pic: PLACEHOLDER });
             return JSON.stringify({ list, page, pagecount: hasMore ? page + 1 : page, limit: 20, total: list.length });
         } catch (e) {
-            if (retry === 2) {
-                return JSON.stringify({ list: [{ vod_id: '0', vod_name: '请求失败', vod_pic: PLACEHOLDER }], page: 1, pagecount: 1 });
-            }
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            lastErr = String(e);
+            await sleepBackoff(attempt, MAX_ATTEMPTS);
         }
     }
+    print('B站分类[' + keyword + ']请求失败: ' + lastErr);
+    // 全部重试失败：返回可识别的失败占位，避免返回 undefined
+    return JSON.stringify({ list: [{ vod_id: '0', vod_name: '请求失败', vod_pic: PLACEHOLDER }], page: 1, pagecount: 1, limit: 20, total: 0 });
 }
 
 async function detail(ids) {

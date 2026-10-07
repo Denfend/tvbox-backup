@@ -26,6 +26,8 @@
 
 { "url": "clan://localhost/？？？/集多/api.json", "name": "集多" },
 
+{ "url": "clan://localhost/？？？/九月/api.json", "name": "九月" },
+
 { "url": "clan://localhost/？？？/喵影视线/api.json", "name": "喵影视线" },
 
 { "url": "clan://localhost/？？？/摸鱼儿/api.json", "name": "摸鱼儿" },
