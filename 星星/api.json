@@ -65,17 +65,18 @@
       }
     },
             {
-            "key": "py_热播",
+            "key": "天堂1",
             "name": "星星🌟┃秒播⒉",
             "type": 3,
-            "api": "./py/热播.py",
+            "api": "csp_AppYsV2",
             "searchable": 1,
-            "changeable": 1,
             "quickSearch": 1,
             "filterable": 1,
-            "playerType": 2
+            "playerType": 2,
+            "ext": "http://39.105.18.5:5565/api.php/app/"
         },
     
+        
             {
             "key": "py_金牌",
             "name": "星星🌟┃秒播⒊",
@@ -111,19 +112,18 @@
       "filterable": 1,
       "ext": "./json/农民影视.json"
     },
-    
-    
-            {
-            "key": "py_毒舌",
-            "name": "星星🌟┃秒播⒍",
-            "type": 3,
-            "api": "./py/毒蛇.py",
-            "searchable": 1,
-            "changeable": 1,
-            "quickSearch": 1,
-            "filterable": 1,
-            "playerType": 2
-        },
+      {
+      "key": "南瓜JS",
+      "name": "星星🌟┃秒播⒍",
+      "type": 3,
+      "api": "./py/南瓜影视.js",
+      "searchable": 1,
+      "changeable": 1,
+      "quickSearch": 1,
+      "filterable": 1,
+      "playerType": 2
+    },
+
             {
             "key": "cat_骚火",
             "name": "星星🌟┃秒播⒎",
